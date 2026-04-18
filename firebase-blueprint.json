@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile data for both Mobile and Google sign-ins",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayId": { "type": "string", "description": "Custom ID like ajj12345678" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "mobile": { "type": "string" },
+        "password": { "type": "string", "description": "Stored for mobile registration" },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "balance", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User records keyed by their UID"
+    }
+  }
+}

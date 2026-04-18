@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\+]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helper ---
+    function isValidUser(data) {
+      return data.get('uid', '') is string && data.get('uid', '').size() > 0 
+          && data.get('displayId', '') is string && data.get('displayId', '').matches('^ajj[0-9]+$')
+          && (data.get('name', null) == null || (data.get('name', '') is string && data.get('name', '').size() <= 100))
+          && (data.get('email', null) == null || (data.get('email', '') is string && data.get('email', '').size() <= 150))
+          && (data.get('mobile', null) == null || (data.get('mobile', '') is string && data.get('mobile', '').size() >= 10 && data.get('mobile', '').size() <= 20))
+          && data.get('balance', -1) is number && data.get('balance', -1) == 0
+          && data.get('createdAt', null) == request.time
+          && data.get('updatedAt', null) == request.time;
+    }
+
+    // --- Test Collection (Required for connection check) ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      
+      // Allow creation of a user profile
+      allow create: if isValidId(userId) && (
+        // Google Auth creation
+        (isSignedIn() && request.auth.uid == userId) || 
+        // Mobile registration creation
+        (!isSignedIn() && isValidUser(incoming()) && incoming().mobile == userId)
+      );
+
+      // Allow getting a single user document to check for existence
+      allow get: if true; 
+      
+      // Update only by owner
+      allow update: if isOwner(userId) && 
+                      incoming().uid == existing().uid &&
+                      incoming().updatedAt == request.time &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'updatedAt', 'balance']);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "4Samajh Registration App",
+  "description": "A high-quality registration system featuring Mobile/Password and Google Sign-In with Firebase Firestore integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
